@@ -39,3 +39,6 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Android Capacitor build workspaces
+android-apps/
