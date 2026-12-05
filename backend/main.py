@@ -2,7 +2,6 @@ import io, os, time, uuid, sqlite3
 from pathlib import Path
 from contextlib import contextmanager
 from fastapi import FastAPI, File, UploadFile, HTTPException, Header, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -16,12 +15,6 @@ STORE.mkdir(parents=True, exist_ok=True)
 DB = STORE / 'events.sqlite3'
 API_KEY = os.getenv('DEVICE_API_KEY','')
 app = FastAPI(title='Medicinal Plant Recognition', version='1.0.1')
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 logger = logging.getLogger('uvicorn.error')
 
 @contextmanager

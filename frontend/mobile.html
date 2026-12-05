@@ -8,8 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Nhận diện cây dược liệu</title>
   <link rel="stylesheet" href="/assets/mobile.css?v=1.0.1">
-  <link rel="stylesheet" href="/assets/guides.css?v=combine-1">
-  <link rel="stylesheet" href="/assets/farming.css?v=combine-1">
+  <link rel="stylesheet" href="/assets/guides.css?v=1">
 </head>
 <body>
   <!-- Header -->
@@ -19,24 +18,13 @@
         <span class="logo-icon">🌿</span>
         <div>
           <h1 class="app-title">Nhận diện cây dược liệu</h1>
-          <p class="app-subtitle">Mô hình BioCLIP2 • Hướng dẫn sử dụng</p>
+          <p class="app-subtitle">Mô hình BioCLIP2 • Nhận diện 20 loài dược liệu</p>
         </div>
       </div>
-      <button id="btn-server-config" type="button" class="server-config-btn" aria-label="Cấu hình Server API" title="Cấu hình Server API">⚙️</button>
     </div>
   </header>
 
   <main class="mobile-main">
-    <section id="server-config-panel" class="card server-config-panel" hidden>
-      <h2 class="card-title">Kết nối Server AI</h2>
-      <p class="muted">Nhập địa chỉ FastAPI server (ví dụ: <code>http://192.168.1.10:8000</code>).</p>
-      <div class="server-config-row">
-        <input id="server-url-input" type="url" class="server-url-input" placeholder="http://192.168.1.10:8000" inputmode="url">
-        <button id="btn-save-server" type="button" class="btn btn-primary server-save-btn">Lưu &amp; Kiểm tra</button>
-      </div>
-      <p id="server-config-status" class="server-config-status muted"></p>
-    </section>
-
     <!-- Nguồn ảnh (Source toggle) -->
     <section class="card section-source">
       <h2 class="card-title">Chọn nguồn ảnh</h2>
@@ -117,8 +105,7 @@
     </div>
   </div>
 
-  <script src="/assets/guides.js?v=combine-1"></script>
-  <script src="/assets/farming.js?v=combine-1"></script>
-  <script src="/assets/mobile.js?v=combine-1"></script>
+  <script src="/assets/guides.js?v=4"></script>
+  <script src="/assets/mobile.js?v=usage-1"></script>
 </body>
 </html>

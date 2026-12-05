@@ -39,10 +39,3 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Android / Node build output
-android-apps/*/node_modules/
-android-apps/*/android/.gradle/
-android-apps/*/android/app/build/
-android-apps/*/android/capacitor-cordova-android-plugins/build/
-android-apps/*/android/build/
