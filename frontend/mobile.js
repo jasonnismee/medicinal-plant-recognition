@@ -3,6 +3,52 @@ let selected = null;
 let previewUrl = null;
 let sourceMode = "phone";
 
+const getApiBase = () => (localStorage.getItem('api_base_url') || '').trim().replace(/\/+$/, '');
+const apiUrl = path => `${getApiBase()}${path}`;
+
+function initServerConfig() {
+  const panel = $('server-config-panel');
+  const toggleBtn = $('btn-server-config');
+  const input = $('server-url-input');
+  const saveBtn = $('btn-save-server');
+  const statusEl = $('server-config-status');
+  if (!panel || !toggleBtn || !input || !saveBtn) return;
+
+  input.value = getApiBase();
+  if (window.Capacitor?.isNativePlatform?.() && !getApiBase()) {
+    panel.hidden = false;
+    if (statusEl) statusEl.textContent = 'Chưa cấu hình địa chỉ Server AI.';
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) input.value = getApiBase();
+  });
+
+  saveBtn.addEventListener('click', async () => {
+    const raw = input.value.trim().replace(/\/+$/, '');
+    if (raw && !/^https?:\/\//i.test(raw)) {
+      if (statusEl) statusEl.textContent = 'Địa chỉ phải bắt đầu bằng http:// hoặc https://';
+      return;
+    }
+    localStorage.setItem('api_base_url', raw);
+    if (statusEl) statusEl.textContent = 'Đang kiểm tra kết nối...';
+    saveBtn.disabled = true;
+    try {
+      const res = await fetch(`${raw}/api/health`, { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok || data.status !== 'ok') throw new Error('Server không phản hồi hợp lệ');
+      if (statusEl) statusEl.textContent = `Đã kết nối thành công (${data.device || 'cpu'}).`;
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Đã lưu nhưng chưa kết nối được: ${err.message}`;
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+}
+
+initServerConfig();
+
 const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
   '<': '&lt;',
@@ -112,7 +158,7 @@ $('capture-esp32').addEventListener('click', async () => {
   hideBottomNotification();
 
   try {
-    const response = await fetch('/api/esp32/capture', { cache: 'no-store' });
+    const response = await fetch(apiUrl('/api/esp32/capture'), { cache: 'no-store' });
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       throw new Error(data?.detail || 'Không lấy được ảnh từ ESP32-CAM.');
@@ -153,7 +199,7 @@ $('submit').addEventListener('click', async () => {
   form.append('file', selected);
 
   try {
-    const response = await fetch('/api/predict', {
+    const response = await fetch(apiUrl('/api/predict'), {
       method: 'POST',
       body: form,
       headers: { 'X-Source': 'web' }

@@ -1,0 +1,8 @@
+{
+	"appId": "com.medicinal.usage",
+	"appName": "Duoc Lieu Usage",
+	"webDir": "www",
+	"server": {
+		"androidScheme": "http"
+	}
+}
