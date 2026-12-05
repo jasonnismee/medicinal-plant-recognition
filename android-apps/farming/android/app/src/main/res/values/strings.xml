@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Duoc Lieu Farming</string>
+    <string name="title_activity_main">Duoc Lieu Farming</string>
+    <string name="package_name">com.medicinal.farming</string>
+    <string name="custom_url_scheme">com.medicinal.farming</string>
+</resources>

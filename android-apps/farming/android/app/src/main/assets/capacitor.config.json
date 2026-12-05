@@ -1,0 +1,8 @@
+{
+	"appId": "com.medicinal.farming",
+	"appName": "Duoc Lieu Farming",
+	"webDir": "www",
+	"server": {
+		"androidScheme": "http"
+	}
+}
