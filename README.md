@@ -86,31 +86,28 @@ Web gọi `/api/predict` với `X-Source: web`. Nếu ứng dụng/thiết bị 
 
 ## Kiểm thử
 
-### Nội dung hướng dẫn dược liệu
+### Phiên bản hoàn chỉnh — `document/combine`
 
-`medicinal_info.json` lưu `usage_guide` cho toàn bộ 21 loài trong danh mục thông tin, ghép theo tên khoa học. Nội dung Markdown giữ nguyên từng mục từ bản tài liệu cập nhật được cung cấp, gồm đặc điểm dược liệu và tính vị, thu hái và bào chế, ứng dụng dược liệu và thực dưỡng, kiêng kỵ và thận trọng. Bản tài liệu nguồn lưu tại `docs/usage_guide_21_species.md` để đối chiếu; đây là nội dung do người dùng cung cấp, chưa được dự án thẩm định chuyên môn. Danh sách nhận diện trong `species.json` vẫn gồm 20 loài.
+Nhánh này merge `document/usage` và `document/farming`. Sau khi nhận diện thành công, cả web và điện thoại đều có hai lựa chọn hoạt động:
 
-Khi nhận diện thành công, cả web và điện thoại có hai nút **Hướng dẫn sử dụng** / **Hướng dẫn canh tác**. Nội dung chỉ mở khi chọn nút, chuyển lựa chọn sẽ ẩn phần trước. Phần canh tác hiện báo chưa được bổ sung; khi có tài liệu, thêm chuỗi Markdown `cultivation_guide` vào từng loài để hiển thị qua cùng giao diện. Thiếu hướng dẫn sử dụng cũng có thông báo riêng.
+- **Hướng dẫn sử dụng:** mở nội dung đầy đủ ngay dưới hai nút, giữ định dạng, các mục kiêng kỵ và ký hiệu độ cồn/nhiệt độ dễ đọc.
+- **Hướng dẫn canh tác:** mở popup lớn với vùng cuộn riêng và nút Đóng cố định phía trên. Hỗ trợ đóng bằng Escape hoặc bấm nền, giữ tiêu điểm bàn phím trong popup và trả về nút mở khi đóng. Chuyển sang canh tác sẽ ẩn phần sử dụng; bấm lại nút sử dụng để xem lại.
 
-`frontend/guides.js` và `frontend/guides.css` dùng chung cho hai giao diện. Bộ hiển thị hỗ trợ tiêu đề `###`, tiêu đề mục `**...**`, danh sách `* `, chữ đậm và chữ nghiêng; HTML trong dữ liệu được escape. Backend đã trả toàn bộ thông tin của loài qua `medicinal_info`, không cần đổi API hoặc huấn luyện lại model. Chỉnh dữ liệu trực tiếp trong JSON; nếu thay tài liệu nguồn, đồng bộ bản trong `docs/` để phép kiểm tra đối chiếu tiếp tục chính xác.
+`medicinal_info.json` chứa cả `usage_guide` và `cultivation_guide` cho đủ 21 loài, ghép theo tên khoa học. Hai tài liệu nguồn giữ tại `docs/usage_guide_21_species.md` và `docs/farming_guide_21_species.md` để đối chiếu nguyên văn. Nội dung từng loài không bị cắt bớt; số thứ tự trước tên cây chỉ được bỏ khi hiển thị. `cultivation_context` được giữ trong dữ liệu để đối chiếu nhưng không hiển thị phần phạm vi/nguyên tắc chung. Đoạn chú thích nguồn do người dùng cung cấp cũng không xuất hiện trong giao diện.
 
-Kiểm tra tính đầy đủ của hướng dẫn mà không cần cài thư viện AI:
+`frontend/guides.js` và `guides.css` quản lý hai lựa chọn và nội dung sử dụng; `farming.js` và `farming.css` quản lý popup canh tác, định dạng Markdown và liên kết tham khảo HTTP/HTTPS. HTML trong dữ liệu luôn được escape. Mỗi ảnh mới xóa kết quả cũ; khi chưa nhận diện được, giao diện không hiển thị hai nút hướng dẫn. Thiếu một loại hướng dẫn sẽ có thông báo riêng và không ảnh hưởng loại còn lại.
+
+Backend trả cả hai trường qua `medicinal_info`, không cần đổi API, model, embedding hay danh sách 20 loài nhận diện. Hai nhánh riêng `document/usage` và `document/farming` vẫn giữ nguyên.
+
+Kiểm tra đối chiếu cả hai tài liệu và ứng dụng bằng bộ test bên dưới. Kiểm tra trình duyệt dùng phản hồi nhận diện giả lập cho đủ 21 loài, trên màn hình máy tính và điện thoại:
 
 ```powershell
-python -m unittest discover -s tests -p test_usage_guides.py -v
-```
-
-Kiểm tra tương tác trên trình duyệt với phản hồi nhận diện giả lập (cần Node.js và Microsoft Edge; Playwright được cài trong thư mục tạm):
-
-```powershell
-npm.cmd install --prefix "$env:TEMP\medicinal-usage-check" --no-package-lock --no-audit --no-fund playwright
-$env:NODE_PATH = "$env:TEMP\medicinal-usage-check\node_modules"
+npm.cmd install --prefix "$env:TEMP\medicinal-combine-check" --no-package-lock --no-audit --no-fund playwright
+$env:NODE_PATH = "$env:TEMP\medicinal-combine-check\node_modules"
 node tests/guides.browser.cjs
 ```
 
-Phép kiểm tra chạy cả màn hình máy tính và điện thoại, đối chiếu toàn bộ từng dòng của 21 hướng dẫn sau khi hiển thị, chuyển lựa chọn, chọn ảnh mới, thiếu dữ liệu, điều khiển bàn phím, escape HTML và các trạng thái chưa nhận diện được. Có thể đặt `BROWSER_CHANNEL=chrome` nếu dùng Google Chrome thay cho Edge.
-
-### Bộ kiểm thử ứng dụng
+Yêu cầu Node.js và Microsoft Edge; có thể đặt `$env:BROWSER_CHANNEL = 'chrome'` nếu dùng Chrome.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests

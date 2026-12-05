@@ -44,14 +44,12 @@ window.PlantGuides = (() => {
     return `<div class="plant-guides">
       <div class="guide-options" role="group" aria-label="Chọn nội dung hướng dẫn">
         <button type="button" data-guide="usage" aria-controls="guide-usage" aria-pressed="false">Hướng dẫn sử dụng</button>
-        <button type="button" data-guide="cultivation" aria-controls="guide-cultivation" aria-pressed="false">Hướng dẫn canh tác</button>
+        <button type="button" class="farming-open" data-guide="cultivation" aria-controls="farming-dialog" aria-haspopup="dialog" aria-pressed="false">Hướng dẫn canh tác</button>
       </div>
       <div id="guide-usage" class="guide-content" role="region" aria-label="Hướng dẫn sử dụng" hidden>
         ${content('usage_guide', 'Chưa có hướng dẫn sử dụng cho loài này.')}
       </div>
-      <div id="guide-cultivation" class="guide-content" role="region" aria-label="Hướng dẫn canh tác" hidden>
-        ${content('cultivation_guide', 'Hướng dẫn canh tác cho loài này chưa được bổ sung.')}
-      </div>
+      ${PlantFarming.renderDialog(info)}
     </div>`;
   }
 

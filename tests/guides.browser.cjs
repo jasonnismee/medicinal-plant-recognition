@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'medicinal_info.json'), 'utf8'));
+const farmingPlain = line => line.replace(/^#{1,6} /, '').replace(/^\d+\.\s+/, '').replace(/^[-*] /, '')
+  .replace(/\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))*)\)/g, '$1').replace(/\*/g, '').trim();
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', headless: true });
@@ -37,7 +39,7 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'medicinal_info.json'
         await predict(info, name);
         assert.equal(await page.locator('.guide-options button').count(), 2);
         assert.equal(await page.locator('#guide-usage').isVisible(), false);
-        assert.equal(await page.locator('#guide-cultivation').isVisible(), false);
+        assert.equal(await page.locator('#farming-dialog').isVisible(), false);
         await page.locator('[data-guide="usage"]').click();
         assert.equal(await page.locator('#guide-usage').isVisible(), true);
         const visible = await page.locator('#guide-usage').innerText();
@@ -54,9 +56,27 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'medicinal_info.json'
         }
         await page.locator('[data-guide="cultivation"]').click();
         assert.equal(await page.locator('#guide-usage').isVisible(), false);
-        assert.equal(await page.locator('#guide-cultivation').isVisible(), true);
-        assert.ok((await page.locator('#guide-cultivation').innerText()).includes('chưa được bổ sung'));
+        assert.equal(await page.locator('#farming-dialog').isVisible(), true);
+        assert.equal(await page.locator('.farming-body').evaluate(el => getComputedStyle(el).textAlign), 'left');
+        assert.equal(await page.locator('.farming-context').count(), 0);
+        assert.equal(await page.locator('.farming-usage-empty').count(), 0);
+        assert.ok(!/^\d+\./.test(await page.locator('.farming-document h3').first().innerText()));
+        const farmingText = await page.locator('.farming-document').innerText();
+        for (const line of info.cultivation_guide.split('\n').filter(line => line.trim() && line !== '---')) {
+          assert.ok(farmingText.includes(farmingPlain(line)), `Missing farming content: ${name}: ${farmingPlain(line)}`);
+        }
+        const expectedLinks = [...info.cultivation_guide.matchAll(/\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))*)\)/g)].map(m => m[1]);
+        assert.deepEqual(await page.locator('.farming-document a').evaluateAll(links => links.map(a => a.getAttribute('href'))), expectedLinks);
+        assert.ok(await page.locator('.farming-body').evaluate(el => el.scrollHeight > el.clientHeight));
+        assert.equal(await page.locator('.farming-body').evaluate(el => el.scrollWidth > el.clientWidth), false);
+        await page.locator('.farming-document p').last().scrollIntoViewIfNeeded();
+        assert.equal(await page.locator('.farming-close').isVisible(), true);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.body.classList.contains('farming-modal-open'));
+        assert.equal(await page.locator('#farming-dialog').isVisible(), false);
+        assert.equal(await page.locator('[data-guide="cultivation"]').evaluate(el => el === document.activeElement), true);
         assert.equal(await page.locator('[data-guide="usage"]').getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('[data-guide="cultivation"]').getAttribute('aria-pressed'), 'false');
         await page.locator('[data-guide="usage"]').click();
         assert.equal(await page.locator('#guide-usage').innerText(), visible);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
@@ -66,20 +86,53 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'medicinal_info.json'
       await page.locator('[data-guide="usage"]').focus();
       await page.keyboard.press('Enter');
       assert.ok((await page.locator('#guide-usage').innerText()).includes('Chưa có hướng dẫn'));
+      await page.locator('[data-guide="cultivation"]').click();
+      assert.ok((await page.locator('.farming-body').innerText()).includes('chưa được bổ sung'));
+      await page.locator('.farming-close').click();
       await predict({ usage_guide: '<img src=x onerror="window.injected=true"> **Safe**', cultivation_guide: '**Canh tác**\n* Nội dung mới' });
       await page.locator('[data-guide="usage"]').click();
       assert.equal(await page.locator('#guide-usage img').count(), 0);
       assert.equal(await page.evaluate(() => window.injected), undefined);
       assert.equal(await page.locator('#guide-usage strong').innerText(), 'Safe');
       await page.locator('[data-guide="cultivation"]').click();
-      assert.ok((await page.locator('#guide-cultivation').innerText()).includes('Nội dung mới'));
+      assert.ok((await page.locator('.farming-body').innerText()).includes('Nội dung mới'));
+      await page.locator('.farming-close').click();
+      // Unsafe source markup and unsupported link protocols remain text in the popup.
+      await predict({ usage_guide: '**Usage**', cultivation_guide: '# 8. Example\n\n<img src=x onerror="window.injected=true">\n\n[bad](javascript:alert(1))\n\n**Safe**' });
+      await page.locator('[data-guide="cultivation"]').focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('.farming-body img, .farming-body a').count(), 0);
+      assert.equal(await page.evaluate(() => window.injected), undefined);
+      for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => !!document.activeElement.closest('dialog')), true);
+      }
+      await page.mouse.click(1, 1);
+      await page.waitForFunction(() => !document.body.classList.contains('farming-modal-open'));
+      assert.equal(await page.locator('#farming-dialog').isVisible(), false);
+      await page.locator('[data-guide="cultivation"]').click();
+      assert.equal(await page.locator('.farming-body').evaluate(el => el.scrollTop), 0);
+      await page.locator('.farming-close').click();
+      // Each feature remains usable if only the other guide is absent.
+      await predict({ usage_guide: '**Usage only**' });
+      await page.locator('[data-guide="usage"]').click();
+      assert.ok((await page.locator('#guide-usage').innerText()).includes('Usage only'));
+      await page.locator('[data-guide="cultivation"]').click();
+      assert.ok((await page.locator('.farming-body').innerText()).includes('chưa được bổ sung'));
+      await page.locator('.farming-close').click();
+      await predict({ cultivation_guide: '# 1. Farming only' });
+      await page.locator('[data-guide="usage"]').click();
+      assert.ok((await page.locator('#guide-usage').innerText()).includes('Chưa có hướng dẫn'));
+      await page.locator('[data-guide="cultivation"]').click();
+      assert.ok((await page.locator('.farming-body').innerText()).includes('Farming only'));
+      await page.locator('.farming-close').click();
       for (const status of ['uncertain', 'unknown']) {
         await predict(null, 'Example', status);
         assert.equal(await page.locator('.plant-guides').count(), 0);
       }
       assert.deepEqual(errors, []);
       await page.close();
-      console.log(`${mobile ? 'Mobile' : 'Desktop'}: 21 complete guides, switching, reset, fallback, keyboard, escaping and uncertain/unknown passed.`);
+      console.log(`${mobile ? 'Mobile' : 'Desktop'}: both complete guides for all 21 species, inline/modal switching, links, scrolling, dismissal, focus, reset, fallbacks and escaping passed.`);
     }
   } finally {
     await browser.close();
